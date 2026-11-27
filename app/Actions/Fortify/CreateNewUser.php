@@ -21,7 +21,31 @@ class CreateNewUser implements CreatesNewUsers
     {
         Validator::make($input, [
             ...$this->profileRules(),
+            'email' => [
+                ...$this->emailRules(),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $domain = strtolower(substr(strrchr((string) $value, '@') ?: '', 1));
+                    $blockedDomains = [
+                        'euploading.com',
+                        'mailinator.com',
+                        'tempmail.com',
+                        'guerrillamail.com',
+                        '10minutemail.com',
+                        'yopmail.com',
+                        'trashmail.com',
+                        'sharklasers.com',
+                        'getnada.com',
+                        'dispostable.com',
+                    ];
+
+                    if (in_array($domain, $blockedDomains, true)) {
+                        $fail('Domain email sementara tidak diperbolehkan untuk pendaftaran.');
+                    }
+                },
+            ],
             'password' => $this->passwordRules(),
+            'role' => ['prohibited'],
+            'email_verified_at' => ['prohibited'],
         ])->validate();
 
         return User::create([

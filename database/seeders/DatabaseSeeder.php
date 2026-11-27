@@ -24,6 +24,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // 1. Create Admin User
+        User::unguard();
+
         $admin = User::firstOrCreate(
             ['email' => 'admin@cit.id'],
             [
@@ -72,6 +74,8 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make('password'),
             ]
         );
+
+        User::reguard();
 
         // 3. Create Learning Paths
         $webPath = LearningPath::updateOrCreate(
