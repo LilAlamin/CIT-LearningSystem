@@ -86,10 +86,10 @@
             </header>
 
             <!-- Center Stage: Flanking Editorial Illustrations + Floating White Card -->
-            <main class="relative mx-auto my-auto flex w-full max-w-[1220px] flex-col items-center justify-center py-8 sm:py-10">
+            <main class="relative mx-auto my-auto flex w-full max-w-[1320px] flex-col items-center justify-center py-8 sm:py-10">
                 <!-- Left Editorial Illustration (Desktop) -->
                 <div
-                    class="pointer-events-none absolute bottom-4 hidden select-none lg:left-0 lg:block lg:w-[196px] xl:left-4 xl:w-[276px] 2xl:w-[320px] dark:z-10 dark:rounded-[28px] dark:bg-[#E7E0D2] dark:p-2 dark:ring-1 dark:ring-[#F6C468]/20 dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]"
+                    class="pointer-events-none absolute bottom-6 hidden select-none lg:left-0 lg:block lg:w-[240px] xl:left-2 xl:w-[330px] 2xl:w-[390px] dark:z-10 dark:rounded-[28px] dark:bg-[#E7E0D2] dark:p-3 dark:ring-1 dark:ring-[#F6C468]/20 dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]"
                     aria-hidden="true"
                 >
                     <img
@@ -102,7 +102,7 @@
 
                 <!-- Right Editorial Illustration (Desktop) -->
                 <div
-                    class="pointer-events-none absolute bottom-2 hidden select-none lg:right-0 lg:block lg:w-[196px] xl:right-4 xl:w-[276px] 2xl:w-[320px] dark:z-10 dark:rounded-[28px] dark:bg-[#E7E0D2] dark:p-2 dark:ring-1 dark:ring-[#F6C468]/20 dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]"
+                    class="pointer-events-none absolute bottom-6 hidden select-none lg:right-0 lg:block lg:w-[240px] xl:right-2 xl:w-[330px] 2xl:w-[390px] dark:z-10 dark:rounded-[28px] dark:bg-[#E7E0D2] dark:p-3 dark:ring-1 dark:ring-[#F6C468]/20 dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]"
                     aria-hidden="true"
                 >
                     <img
@@ -124,7 +124,7 @@
                         <img
                             src="{{ asset('images/auth-editorial-left.jpg') }}"
                             alt=""
-                            class="h-24 w-full object-contain mix-blend-multiply sm:h-28 dark:rounded-xl dark:opacity-95"
+                            class="h-28 w-full object-contain mix-blend-multiply sm:h-32 dark:rounded-xl dark:opacity-95"
                             loading="lazy"
                         />
                     </div>
@@ -132,7 +132,7 @@
                         <img
                             src="{{ asset('images/auth-editorial-right.jpg') }}"
                             alt=""
-                            class="h-24 w-full object-contain mix-blend-multiply sm:h-28 dark:rounded-xl dark:opacity-95"
+                            class="h-28 w-full object-contain mix-blend-multiply sm:h-32 dark:rounded-xl dark:opacity-95"
                             loading="lazy"
                         />
                     </div>
