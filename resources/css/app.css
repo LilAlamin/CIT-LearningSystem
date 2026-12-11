@@ -324,6 +324,315 @@ select:focus[data-flux-control] {
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
+/* ==========================================================
+   AUTH SHOWCASE ORBIT RINGS & FLOATING CARD ANIMATIONS
+   ========================================================== */
+@keyframes cit-orbit-cw {
+    0% {
+        transform: rotate(0deg) scale(1);
+    }
+    50% {
+        transform: rotate(180deg) scale(1.03);
+    }
+    100% {
+        transform: rotate(360deg) scale(1);
+    }
+}
+
+@keyframes cit-orbit-ccw {
+    0% {
+        transform: rotate(360deg) scale(1);
+    }
+    50% {
+        transform: rotate(180deg) scale(0.97);
+    }
+    100% {
+        transform: rotate(0deg) scale(1);
+    }
+}
+
+@keyframes cit-ripple-pulse {
+    0% {
+        transform: scale(0.55);
+        opacity: 0.65;
+    }
+    70% {
+        opacity: 0.2;
+    }
+    100% {
+        transform: scale(1.65);
+        opacity: 0;
+    }
+}
+
+@keyframes cit-float-bob {
+    0%, 100% {
+        translate: 0 0;
+    }
+    50% {
+        translate: 0 -8px;
+    }
+}
+
+.animate-cit-orbit-cw-slow {
+    animation: cit-orbit-cw 24s linear infinite;
+}
+
+.animate-cit-orbit-ccw-med {
+    animation: cit-orbit-ccw 32s linear infinite;
+}
+
+.animate-cit-orbit-cw-wide {
+    animation: cit-orbit-cw 42s linear infinite;
+}
+
+.animate-cit-orbit-ccw-outer {
+    animation: cit-orbit-ccw 54s linear infinite;
+}
+
+.animate-cit-ripple {
+    animation: cit-ripple-pulse 7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-cit-ripple-delayed {
+    animation: cit-ripple-pulse 7s cubic-bezier(0.16, 1, 0.3, 1) 3.5s infinite;
+}
+
+.animate-cit-float-1 {
+    animation: cit-float-bob 4.2s ease-in-out infinite;
+}
+
+.animate-cit-float-2 {
+    animation: cit-float-bob 4.8s ease-in-out 1.1s infinite;
+}
+
+.animate-cit-float-3 {
+    animation: cit-float-bob 4.5s ease-in-out 2.2s infinite;
+}
+
+.animate-cit-float-4 {
+    animation: cit-float-bob 5.1s ease-in-out 0.7s infinite;
+}
+
+@keyframes cit-wave {
+    0%, 100% {
+        transform: rotate(0deg);
+    }
+    15% {
+        transform: rotate(16deg);
+    }
+    30% {
+        transform: rotate(-10deg);
+    }
+    45% {
+        transform: rotate(14deg);
+    }
+    60% {
+        transform: rotate(-6deg);
+    }
+    75% {
+        transform: rotate(8deg);
+    }
+}
+
+@keyframes cit-blob-drift {
+    0%, 100% {
+        transform: translate(0, 0) scale(1);
+    }
+    33% {
+        transform: translate(18px, -14px) scale(1.06);
+    }
+    66% {
+        transform: translate(-14px, 12px) scale(0.96);
+    }
+}
+
+.animate-cit-wave {
+    display: inline-block;
+    transform-origin: 70% 70%;
+    animation: cit-wave 2.4s ease-in-out infinite;
+}
+
+.animate-cit-blob {
+    animation: cit-blob-drift 14s ease-in-out infinite;
+}
+
+.animate-cit-blob-delayed {
+    animation: cit-blob-drift 18s ease-in-out 4s infinite reverse;
+}
+
+.bg-cit-dot-grid {
+    background-image: radial-gradient(rgba(15, 23, 42, 0.11) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+:where(.dark, .dark *) .bg-cit-dot-grid {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-cit-orbit-cw-slow,
+    .animate-cit-orbit-ccw-med,
+    .animate-cit-orbit-cw-wide,
+    .animate-cit-orbit-ccw-outer,
+    .animate-cit-ripple,
+    .animate-cit-ripple-delayed,
+    .animate-cit-float-1,
+    .animate-cit-float-2,
+    .animate-cit-float-3,
+    .animate-cit-float-4,
+    .animate-cit-wave,
+    .animate-cit-blob,
+    .animate-cit-blob-delayed,
+    .animate-cit-rail-flow,
+    .animate-cit-node-ping,
+    .animate-cit-step-in {
+        animation: none;
+    }
+}
+
+/* ==========================================================
+   ROADMAP STEPPER TIMELINE ANIMATIONS
+   ========================================================== */
+@keyframes cit-rail-flow {
+    0% {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    80% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(320%);
+        opacity: 0;
+    }
+}
+
+@keyframes cit-node-ping {
+    0% {
+        transform: scale(1);
+        opacity: 0.55;
+    }
+    70%, 100% {
+        transform: scale(1.55);
+        opacity: 0;
+    }
+}
+
+@keyframes cit-step-in {
+    0% {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-cit-rail-flow {
+    animation: cit-rail-flow 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-cit-node-ping {
+    animation: cit-node-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-cit-step-in {
+    animation: cit-step-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ==========================================================
+   CIT SIDEBAR REDESIGN STYLING
+   ========================================================== */
+.cit-sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(161, 161, 170, 0.25) transparent;
+}
+
+.cit-sidebar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.cit-sidebar::-webkit-scrollbar-thumb {
+    background-color: rgba(161, 161, 170, 0.25);
+    border-radius: 9999px;
+}
+
+.cit-sidebar [data-flux-sidebar-item] {
+    height: 2.25rem;
+    border-radius: 0.625rem;
+    padding-inline: 0.6875rem;
+    gap: 0.625rem;
+    font-size: 0.8125rem;
+    color: var(--color-zinc-600);
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+:where(.dark, .dark *) .cit-sidebar [data-flux-sidebar-item] {
+    color: var(--color-zinc-400);
+}
+
+.cit-sidebar [data-flux-sidebar-item]:hover {
+    background-color: rgba(24, 24, 27, 0.045);
+    color: var(--color-zinc-900);
+}
+
+:where(.dark, .dark *) .cit-sidebar [data-flux-sidebar-item]:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: var(--color-zinc-100);
+}
+
+.cit-sidebar [data-flux-sidebar-item][data-current] {
+    background-color: rgba(246, 196, 104, 0.22);
+    border-color: rgba(217, 154, 43, 0.24);
+    color: #92400e;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(146, 64, 14, 0.05);
+}
+
+:where(.dark, .dark *) .cit-sidebar [data-flux-sidebar-item][data-current] {
+    background-color: rgba(246, 196, 104, 0.13);
+    border-color: rgba(246, 196, 104, 0.2);
+    color: #f6c468;
+    box-shadow: none;
+}
+
+.cit-sidebar [data-flux-sidebar-item][data-current]:hover {
+    background-color: rgba(246, 196, 104, 0.28);
+    color: #78350f;
+}
+
+:where(.dark, .dark *) .cit-sidebar [data-flux-sidebar-item][data-current]:hover {
+    background-color: rgba(246, 196, 104, 0.18);
+    color: #fcd37d;
+}
+
+.cit-sidebar [data-flux-sidebar-group] > button {
+    height: 2.25rem;
+    border-radius: 0.625rem;
+    font-size: 0.8125rem;
+    color: var(--color-zinc-600);
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+:where(.dark, .dark *) .cit-sidebar [data-flux-sidebar-group] > button {
+    color: var(--color-zinc-400);
+}
+
+.cit-sidebar [data-flux-sidebar-group] > button:hover {
+    background-color: rgba(24, 24, 27, 0.045);
+    color: var(--color-zinc-900);
+}
+
+:where(.dark, .dark *) .cit-sidebar [data-flux-sidebar-group] > button:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: var(--color-zinc-100);
+}
+
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */

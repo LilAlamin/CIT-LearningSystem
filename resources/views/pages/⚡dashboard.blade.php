@@ -242,6 +242,25 @@ new #[Title('Dashboard')] class extends Component {
     }
 
     /**
+     * Overall learning progress summary across enrolled paths for the current student.
+     */
+    #[Computed]
+    public function studentProgressSummary(): array
+    {
+        $paths = $this->enrolledPathsData;
+        $totalMaterials = collect($paths)->sum('totalMaterials');
+        $completedMaterials = collect($paths)->sum('completedMaterials');
+        $percentage = $totalMaterials > 0 ? (int) round(($completedMaterials / $totalMaterials) * 100) : 0;
+
+        return [
+            'enrolledCount' => count($paths),
+            'totalMaterials' => $totalMaterials,
+            'completedMaterials' => $completedMaterials,
+            'percentage' => $percentage,
+        ];
+    }
+
+    /**
      * General system stats.
      */
     #[Computed]
@@ -331,79 +350,195 @@ new #[Title('Dashboard')] class extends Component {
 
 <div class="flex flex-col gap-6">
     <!-- Top Welcome Banner -->
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-900 p-6 md:p-8 text-white border border-zinc-700/80 shadow-xl">
-        <div class="absolute -right-12 -top-12 size-56 rounded-full bg-yellow-400/10 blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div class="space-y-2">
-                @if (auth()->user()->isAdmin())
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-yellow-400/20 text-yellow-300 border border-yellow-400/30">
-                        <flux:icon name="shield-check" class="size-3.5" />
-                        <span>Administrator Panel Aktif</span>
-                    </div>
-                    <h1 class="text-2xl md:text-3xl font-bold tracking-tight">
-                        Selamat Datang, {{ auth()->user()->name }}! 👋
-                    </h1>
-                    <p class="text-zinc-400 text-sm max-w-2xl leading-relaxed">
-                        Pusat kendali CIT Learning System — Kelola seluruh alur path, kuota pendaftar, modul materi, sesi pertemuan, dan penerbitan sertifikat kelulusan.
-                    </p>
-                @elseif (auth()->user()->isPj())
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-sky-400/20 text-sky-300 border border-sky-400/30">
-                        <flux:icon name="user-circle" class="size-3.5" />
-                        <span>Penanggung Jawab Path (PJ)</span>
-                    </div>
-                    <h1 class="text-2xl md:text-3xl font-bold tracking-tight">
-                        Selamat Datang, {{ auth()->user()->name }}! 👋
-                    </h1>
-                    <p class="text-zinc-400 text-sm max-w-2xl leading-relaxed">
-                        Panel Penanggung Jawab — Mengampu: <span class="text-white font-semibold">{{ auth()->user()->managedLearningPaths->pluck('title')->join(', ') ?: 'Belum ditentukan' }}</span>.
-                    </p>
-                @else
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-yellow-400/20 text-yellow-300 border border-yellow-400/30">
-                        <flux:icon name="academic-cap" class="size-3.5" />
-                        <span>Peserta CIT Learning System ({{ $this->stats['enrolledCount'] }} Path Terpilih)</span>
-                    </div>
-                    <h1 class="text-2xl md:text-3xl font-bold tracking-tight">
-                        Selamat Datang, {{ auth()->user()->name }}! 👋
-                    </h1>
-                    <p class="text-zinc-400 text-sm max-w-2xl">
-                        Jurusan: <span class="text-zinc-200 font-medium">{{ auth()->user()->major ?? '-' }}</span> |
-                        Angkatan: <span class="text-zinc-200 font-medium">{{ auth()->user()->batch_year ?? '-' }}</span>
-                    </p>
-                @endif
-            </div>
+    @if (auth()->user()->isAdmin() || auth()->user()->isPj())
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-900 p-6 md:p-8 text-white border border-zinc-700/80 shadow-xl">
+            <div class="absolute -right-12 -top-12 size-56 rounded-full bg-yellow-400/10 blur-3xl pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-2">
+                    @if (auth()->user()->isAdmin())
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-yellow-400/20 text-yellow-300 border border-yellow-400/30">
+                            <flux:icon name="shield-check" class="size-3.5" />
+                            <span>Administrator Panel Aktif</span>
+                        </div>
+                        <h1 class="text-2xl md:text-3xl font-bold tracking-tight">
+                            Selamat Datang, {{ auth()->user()->name }}! 👋
+                        </h1>
+                        <p class="text-zinc-400 text-sm max-w-2xl leading-relaxed">
+                            Pusat kendali CIT Learning System — Kelola seluruh alur path, kuota pendaftar, modul materi, sesi pertemuan, dan penerbitan sertifikat kelulusan.
+                        </p>
+                    @else
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-sky-400/20 text-sky-300 border border-sky-400/30">
+                            <flux:icon name="user-circle" class="size-3.5" />
+                            <span>Penanggung Jawab Path (PJ)</span>
+                        </div>
+                        <h1 class="text-2xl md:text-3xl font-bold tracking-tight">
+                            Selamat Datang, {{ auth()->user()->name }}! 👋
+                        </h1>
+                        <p class="text-zinc-400 text-sm max-w-2xl leading-relaxed">
+                            Panel Penanggung Jawab — Mengampu: <span class="text-white font-semibold">{{ auth()->user()->managedLearningPaths->pluck('title')->join(', ') ?: 'Belum ditentukan' }}</span>.
+                        </p>
+                    @endif
+                </div>
 
-            <div class="flex flex-wrap items-center gap-3">
-                @if (auth()->user()->isAdmin())
-                    <flux:button href="{{ route('admin.learning-paths.index') }}" variant="primary" icon="rectangle-stack" wire:navigate>
-                        Kelola Path
-                    </flux:button>
-                    <flux:button href="{{ route('admin.enrollments.index') }}" variant="subtle" icon="users" wire:navigate>
-                        Data Pendaftar
-                    </flux:button>
-                    <flux:button href="{{ route('admin.announcements.index') }}" variant="subtle" icon="envelope" wire:navigate>
-                        Pengumuman
-                    </flux:button>
-                @elseif (auth()->user()->isPj())
-                    <flux:button href="{{ route('admin.meetings.index') }}" variant="primary" icon="video-camera" wire:navigate>
-                        Kelola Pertemuan
-                    </flux:button>
-                    <flux:button href="{{ route('admin.materials.index') }}" variant="subtle" icon="document-text" wire:navigate>
-                        Kelola Materi
-                    </flux:button>
-                    <flux:button href="{{ route('admin.enrollments.index') }}" variant="subtle" icon="users" wire:navigate>
-                        Data Pendaftar
-                    </flux:button>
-                @else
-                    <flux:button href="{{ route('learning-paths.index') }}" variant="primary" icon="academic-cap" wire:navigate>
-                        Pilih / Kelola Path
-                    </flux:button>
-                    <flux:button href="{{ route('meetings.index') }}" variant="subtle" icon="calendar-days" wire:navigate>
-                        Alur & Pertemuan
-                    </flux:button>
-                @endif
+                <div class="flex flex-wrap items-center gap-3">
+                    @if (auth()->user()->isAdmin())
+                        <flux:button href="{{ route('admin.learning-paths.index') }}" variant="primary" icon="rectangle-stack" wire:navigate>
+                            Kelola Path
+                        </flux:button>
+                        <flux:button href="{{ route('admin.enrollments.index') }}" variant="subtle" icon="users" wire:navigate>
+                            Data Pendaftar
+                        </flux:button>
+                        <flux:button href="{{ route('admin.announcements.index') }}" variant="subtle" icon="envelope" wire:navigate>
+                            Pengumuman
+                        </flux:button>
+                    @else
+                        <flux:button href="{{ route('admin.meetings.index') }}" variant="primary" icon="video-camera" wire:navigate>
+                            Kelola Pertemuan
+                        </flux:button>
+                        <flux:button href="{{ route('admin.materials.index') }}" variant="subtle" icon="document-text" wire:navigate>
+                            Kelola Materi
+                        </flux:button>
+                        <flux:button href="{{ route('admin.enrollments.index') }}" variant="subtle" icon="users" wire:navigate>
+                            Data Pendaftar
+                        </flux:button>
+                    @endif
+                </div>
             </div>
         </div>
-    </div>
+    @else
+        @php
+            $progress = $this->studentProgressSummary;
+            $ringCircumference = 2 * pi() * 26;
+            $ringOffset = $ringCircumference - (($progress['percentage'] / 100) * $ringCircumference);
+            $primaryPath = $this->enrolledPathsData[0]['path'] ?? null;
+        @endphp
+
+        <!-- Elegant Warm-Editorial Student Hero -->
+        <div class="relative overflow-hidden rounded-3xl border border-amber-200/70 bg-gradient-to-br from-[#FAF7F0] via-white to-[#FDF3DC] p-6 sm:p-7 shadow-[0_14px_40px_-24px_rgba(146,64,14,0.22)] dark:border-amber-500/20 dark:from-zinc-900 dark:via-zinc-900 dark:to-amber-950/25 dark:shadow-none">
+            <div class="bg-cit-dot-grid pointer-events-none absolute inset-0 opacity-45 dark:opacity-30"></div>
+            <div class="pointer-events-none absolute -right-14 -top-16 size-64 rounded-full bg-[#F6C468]/25 blur-3xl dark:bg-[#F6C468]/10"></div>
+
+            <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+                <div class="max-w-2xl space-y-3.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-900 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300">
+                            <flux:icon name="academic-cap" class="size-3.5" />
+                            <span>Peserta CIT Learning System</span>
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-zinc-600 dark:border-zinc-700/80 dark:bg-zinc-800/70 dark:text-zinc-300">
+                            <span>{{ auth()->user()->major ?? 'Umum' }}</span>
+                            <span class="text-zinc-300 dark:text-zinc-600">&middot;</span>
+                            <span>Angkatan {{ auth()->user()->batch_year ?? '-' }}</span>
+                        </span>
+                    </div>
+
+                    <div>
+                        <h1 class="text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-[28px] dark:text-white">
+                            Halo, {{ auth()->user()->name }}! <span class="animate-cit-wave">👋</span>
+                        </h1>
+                        <p class="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                            @if ($progress['enrolledCount'] > 0)
+                                Terus lanjutkan progres belajarmu — pantau modul, jadwal sesi pertemuan, dan capaianmu di satu tempat.
+                            @else
+                                Mulai perjalanan belajarmu di CIT dengan memilih learning path yang sesuai minatmu.
+                            @endif
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                        @if ($primaryPath)
+                            <a
+                                href="{{ route('materials.index', ['selectedPathId' => $primaryPath->id]) }}"
+                                wire:navigate
+                                class="inline-flex items-center gap-2 rounded-xl bg-[#F6C468] px-4 py-2.5 text-xs font-bold text-zinc-900 shadow-xs transition-all hover:bg-[#EEB852] active:scale-[0.98]"
+                            >
+                                <flux:icon name="book-open" class="size-4" />
+                                <span>Lanjut Belajar</span>
+                            </a>
+                        @else
+                            <a
+                                href="{{ route('learning-paths.index') }}"
+                                wire:navigate
+                                class="inline-flex items-center gap-2 rounded-xl bg-[#F6C468] px-4 py-2.5 text-xs font-bold text-zinc-900 shadow-xs transition-all hover:bg-[#EEB852] active:scale-[0.98]"
+                            >
+                                <flux:icon name="academic-cap" class="size-4" />
+                                <span>Pilih Path Belajar</span>
+                            </a>
+                        @endif
+
+                        <a
+                            href="{{ route('meetings.index') }}"
+                            wire:navigate
+                            class="inline-flex items-center gap-2 rounded-xl border border-zinc-200/90 bg-white/90 px-4 py-2.5 text-xs font-semibold text-zinc-700 shadow-2xs transition-all hover:border-zinc-300 hover:bg-white hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
+                        >
+                            <flux:icon name="calendar-days" class="size-4 text-amber-600 dark:text-amber-400" />
+                            <span>Alur & Pertemuan</span>
+                        </a>
+
+                        @if ($primaryPath)
+                            <a
+                                href="{{ route('learning-paths.index') }}"
+                                wire:navigate
+                                class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-zinc-600 transition-colors hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100"
+                            >
+                                <span>Kelola Path</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- Overall Progress Ring Summary Card -->
+                <div class="flex shrink-0 items-center gap-4 rounded-2xl border border-amber-200/70 bg-white/85 px-5 py-4 backdrop-blur-xs shadow-xs dark:border-zinc-800 dark:bg-zinc-950/75">
+                    <div class="relative flex size-16 shrink-0 items-center justify-center">
+                        <svg class="size-16 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+                            <circle
+                                cx="32"
+                                cy="32"
+                                r="26"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="5.5"
+                                class="text-zinc-200/80 dark:text-zinc-800"
+                            />
+                            <circle
+                                cx="32"
+                                cy="32"
+                                r="26"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="5.5"
+                                stroke-linecap="round"
+                                stroke-dasharray="{{ round($ringCircumference, 2) }}"
+                                stroke-dashoffset="{{ round($ringOffset, 2) }}"
+                                class="text-amber-500 transition-all duration-500 dark:text-[#F6C468]"
+                            />
+                        </svg>
+                        <span class="absolute text-sm font-extrabold tabular-nums text-zinc-900 dark:text-white">
+                            {{ $progress['percentage'] }}%
+                        </span>
+                    </div>
+
+                    <div class="min-w-0 space-y-0.5">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                            Progres Belajar
+                        </p>
+                        <p class="text-sm font-bold text-zinc-900 dark:text-zinc-100 tabular-nums">
+                            {{ $progress['completedMaterials'] }}/{{ $progress['totalMaterials'] }} Modul Selesai
+                        </p>
+                        <a
+                            href="{{ route('milestones.achievements') }}"
+                            wire:navigate
+                            class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 transition-colors hover:text-amber-900 dark:text-[#F6C468] dark:hover:text-amber-300"
+                        >
+                            <span>Lihat Capaian</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 
     <!-- PROMINENT WIDGET: PERTEMUAN SELANJUTNYA (Tanggal berapa & Path apa) -->
     @if ($this->nextUpcomingMeeting)
@@ -977,139 +1112,297 @@ new #[Title('Dashboard')] class extends Component {
         <!-- STUDENT DASHBOARD SECTION -->
         <!-- ============================================== -->
 
-        <!-- Enrolled Learning Paths Cards (Support Multiple Paths!) -->
+        <!-- Interactive Quick Stats (Student) -->
+        <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+            <a
+                href="{{ route('learning-paths.index') }}"
+                wire:navigate
+                class="group flex items-center gap-3.5 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-300/80 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-amber-500/40"
+            >
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 transition-transform duration-150 group-hover:scale-105 dark:bg-amber-400/12 dark:text-[#F6C468]">
+                    <flux:icon name="academic-cap" class="size-5" />
+                </div>
+                <div class="min-w-0">
+                    <p class="truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">Path Tersedia</p>
+                    <p class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-zinc-900 dark:text-white">{{ $this->stats['totalPaths'] }}</p>
+                </div>
+            </a>
+
+            <a
+                href="{{ route('materials.index') }}"
+                wire:navigate
+                class="group flex items-center gap-3.5 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-emerald-300/80 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-emerald-500/40"
+            >
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 transition-transform duration-150 group-hover:scale-105 dark:bg-emerald-400/12 dark:text-emerald-400">
+                    <flux:icon name="book-open" class="size-5" />
+                </div>
+                <div class="min-w-0">
+                    <p class="truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">Modul Siap Baca</p>
+                    <p class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-zinc-900 dark:text-white">{{ $this->stats['totalMaterials'] }}</p>
+                </div>
+            </a>
+
+            <a
+                href="{{ route('announcements.index') }}"
+                wire:navigate
+                class="group flex items-center gap-3.5 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300/80 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-sky-500/40"
+            >
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 transition-transform duration-150 group-hover:scale-105 dark:bg-sky-400/12 dark:text-sky-400">
+                    <flux:icon name="megaphone" class="size-5" />
+                </div>
+                <div class="min-w-0">
+                    <p class="truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">Pengumuman</p>
+                    <p class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-zinc-900 dark:text-white">{{ $this->stats['totalAnnouncements'] }}</p>
+                </div>
+            </a>
+
+            <a
+                href="{{ route('milestones.achievements') }}"
+                wire:navigate
+                class="group flex items-center gap-3.5 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-violet-300/80 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-violet-500/40"
+            >
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/12 text-violet-600 transition-transform duration-150 group-hover:scale-105 dark:bg-violet-400/12 dark:text-violet-400">
+                    <flux:icon name="check-badge" class="size-5" />
+                </div>
+                <div class="min-w-0">
+                    <p class="truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">Path Diikuti</p>
+                    <p class="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums text-zinc-900 dark:text-white">
+                        {{ $this->stats['enrolledCount'] }} <span class="text-xs font-semibold text-zinc-400">Path</span>
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <!-- Enrolled Learning Paths Section -->
         @if (count($this->enrolledPathsData) > 0)
-            <div class="space-y-3">
+            <div class="space-y-3.5">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                        <flux:icon name="academic-cap" class="size-4 text-yellow-500" />
-                        Path Learning Yang Anda Ikuti ({{ count($this->enrolledPathsData) }})
-                    </h3>
-                    <flux:button href="{{ route('learning-paths.index') }}" variant="subtle" size="xs" wire:navigate>
-                        Kelola Pilihan Path
-                    </flux:button>
+                    <div class="flex items-center gap-2">
+                        <span class="flex size-7 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 dark:bg-amber-400/12 dark:text-[#F6C468]">
+                            <flux:icon name="academic-cap" class="size-4" />
+                        </span>
+                        <h2 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                            Path Belajar Saya
+                        </h2>
+                        <span class="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+                            {{ count($this->enrolledPathsData) }}
+                        </span>
+                    </div>
+
+                    <a
+                        href="{{ route('learning-paths.index') }}"
+                        wire:navigate
+                        class="text-xs font-semibold text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                    >
+                        Kelola Pilihan &rarr;
+                    </a>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    @foreach ($this->enrolledPathsData as $data)
-                        <div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
-                                    <span class="p-1.5 rounded-lg bg-yellow-400/10 text-yellow-600 dark:text-yellow-400">
-                                        <flux:icon name="{{ $data['path']->icon ?: 'academic-cap' }}" class="size-4" />
+                @if (count($this->enrolledPathsData) === 1)
+                    @php $data = $this->enrolledPathsData[0]; @endphp
+                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                        <!-- Featured Single Enrolled Path Card (8 cols) -->
+                        <div class="lg:col-span-8 flex flex-col justify-between gap-5 rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6 shadow-2xs transition-colors hover:border-amber-300/80 dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-amber-500/30">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div class="flex items-center gap-3.5">
+                                    <span class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/12 text-amber-600 dark:bg-amber-400/12 dark:text-[#F6C468]">
+                                        <flux:icon name="{{ $data['path']->icon ?: 'academic-cap' }}" class="size-6" />
                                     </span>
-                                    <h4 class="font-bold text-sm text-zinc-900 dark:text-zinc-100">{{ $data['path']->title }}</h4>
+                                    <div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <h3 class="text-base font-bold text-zinc-900 dark:text-white">{{ $data['path']->title }}</h3>
+                                            <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold {{ $data['isExpired'] ? 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400' : 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' }}">
+                                                <span class="size-1.5 rounded-full {{ $data['isExpired'] ? 'bg-zinc-400' : 'bg-emerald-500' }}"></span>
+                                                {{ $data['isExpired'] ? 'Terkunci' : 'Aktif' }}
+                                            </span>
+                                        </div>
+                                        <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                            @if ($data['nextMeeting'])
+                                                Sesi berikutnya: <span class="font-semibold text-zinc-700 dark:text-zinc-300">{{ $data['nextMeeting']->title }}</span> ({{ $data['nextMeeting']->meeting_date->translatedFormat('d M Y') }})
+                                            @else
+                                                Akses modul pembelajaran dan pantau alur pertemuan secara berkala.
+                                            @endif
+                                        </p>
+                                    </div>
                                 </div>
-                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full {{ $data['isExpired'] ? 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500' : 'bg-emerald-500/10 text-emerald-600' }}">
-                                    {{ $data['isExpired'] ? 'Terkunci' : 'Aktif' }}
+
+                                <span class="rounded-xl bg-amber-500/10 px-3 py-1 text-xs font-extrabold tabular-nums text-amber-800 dark:bg-amber-400/15 dark:text-[#F6C468]">
+                                    {{ $data['percentage'] }}%
                                 </span>
                             </div>
 
                             <!-- Progress Bar -->
-                            <div class="space-y-1">
-                                <div class="flex justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                                    <span>Progress Modul</span>
-                                    <span>{{ $data['completedMaterials'] }}/{{ $data['totalMaterials'] }} Modul ({{ $data['percentage'] }}%)</span>
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-medium text-zinc-500 dark:text-zinc-400">Progress Penyelesaian Modul</span>
+                                    <span class="font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">{{ $data['completedMaterials'] }} dari {{ $data['totalMaterials'] }} Modul</span>
                                 </div>
-                                <div class="w-full bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
-                                    <div class="bg-yellow-400 h-full rounded-full transition-all duration-300" style="width: {{ $data['percentage'] }}%"></div>
+                                <div class="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                    <div
+                                        class="h-full rounded-full bg-gradient-to-r from-[#F6C468] to-amber-500 transition-all duration-500"
+                                        style="width: {{ max(3, $data['percentage']) }}%"
+                                    ></div>
                                 </div>
                             </div>
 
-                            <div class="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800 text-xs">
-                                <a href="{{ route('meetings.index', ['selectedPathId' => $data['path']->id]) }}" class="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center gap-1" wire:navigate>
-                                    <flux:icon name="calendar-days" class="size-3.5" />
+                            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                                <a
+                                    href="{{ route('meetings.index', ['selectedPathId' => $data['path']->id]) }}"
+                                    wire:navigate
+                                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                                >
+                                    <flux:icon name="calendar-days" class="size-4 text-zinc-400" />
                                     <span>Alur Pertemuan</span>
                                 </a>
 
-                                <flux:button href="{{ route('materials.index', ['selectedPathId' => $data['path']->id]) }}" variant="subtle" size="xs" wire:navigate>
-                                    Baca Modul &rarr;
-                                </flux:button>
+                                <a
+                                    href="{{ route('materials.index', ['selectedPathId' => $data['path']->id]) }}"
+                                    wire:navigate
+                                    class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white transition-all hover:bg-zinc-800 dark:bg-[#F6C468] dark:text-zinc-900 dark:hover:bg-[#EEB852]"
+                                >
+                                    <span>Baca Modul</span>
+                                    <span aria-hidden="true">&rarr;</span>
+                                </a>
                             </div>
                         </div>
-                    @endforeach
-                </div>
+
+                        <!-- Companion Quick Shortcuts Card (4 cols) -->
+                        <div class="lg:col-span-4 flex flex-col justify-between gap-4 rounded-2xl border border-dashed border-zinc-200/90 bg-[#FAF9F6]/70 p-5 dark:border-zinc-800 dark:bg-zinc-900/50">
+                            <div class="space-y-1.5">
+                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/12 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-400/12 dark:text-[#F6C468]">
+                                    <flux:icon name="sparkles" class="size-3.5" />
+                                    <span>Eksplorasi & Capaian</span>
+                                </span>
+                                <h4 class="pt-1 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                                    Ingin menambah skill baru?
+                                </h4>
+                                <p class="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                                    Jelajahi katalog learning path lainnya atau cek sertifikat dan milestone yang sudah kamu raih.
+                                </p>
+                            </div>
+
+                            <div class="flex flex-col gap-2">
+                                <a
+                                    href="{{ route('learning-paths.index') }}"
+                                    wire:navigate
+                                    class="flex items-center justify-between rounded-xl border border-zinc-200/80 bg-white px-3.5 py-2.5 text-xs font-semibold text-zinc-700 transition-colors hover:border-amber-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-amber-500/40 dark:hover:text-white"
+                                >
+                                    <span class="inline-flex items-center gap-2">
+                                        <flux:icon name="academic-cap" class="size-4 text-amber-600 dark:text-[#F6C468]" />
+                                        <span>Jelajahi Katalog Path</span>
+                                    </span>
+                                    <span class="text-zinc-400">&rarr;</span>
+                                </a>
+                                <a
+                                    href="{{ route('milestones.achievements') }}"
+                                    wire:navigate
+                                    class="flex items-center justify-between rounded-xl border border-zinc-200/80 bg-white px-3.5 py-2.5 text-xs font-semibold text-zinc-700 transition-colors hover:border-amber-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-amber-500/40 dark:hover:text-white"
+                                >
+                                    <span class="inline-flex items-center gap-2">
+                                        <flux:icon name="trophy" class="size-4 text-amber-600 dark:text-[#F6C468]" />
+                                        <span>Capaian & Sertifikat</span>
+                                    </span>
+                                    <span class="text-zinc-400">&rarr;</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        @foreach ($this->enrolledPathsData as $data)
+                            <div class="flex flex-col justify-between gap-4 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs transition-all hover:border-amber-300/80 dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-amber-500/30">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex items-center gap-3">
+                                        <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:bg-amber-400/12 dark:text-[#F6C468]">
+                                            <flux:icon name="{{ $data['path']->icon ?: 'academic-cap' }}" class="size-5" />
+                                        </span>
+                                        <div class="min-w-0">
+                                            <h4 class="truncate text-sm font-bold text-zinc-900 dark:text-white">{{ $data['path']->title }}</h4>
+                                            <span class="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium {{ $data['isExpired'] ? 'text-zinc-500' : 'text-emerald-600 dark:text-emerald-400' }}">
+                                                <span class="size-1.5 rounded-full {{ $data['isExpired'] ? 'bg-zinc-400' : 'bg-emerald-500' }}"></span>
+                                                {{ $data['isExpired'] ? 'Terkunci' : 'Aktif' }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <span class="rounded-lg bg-amber-500/10 px-2.5 py-1 text-xs font-extrabold tabular-nums text-amber-800 dark:bg-amber-400/15 dark:text-[#F6C468]">
+                                        {{ $data['percentage'] }}%
+                                    </span>
+                                </div>
+
+                                <!-- Progress Bar -->
+                                <div class="space-y-1.5">
+                                    <div class="flex justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                                        <span>Progress Modul</span>
+                                        <span class="font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">{{ $data['completedMaterials'] }}/{{ $data['totalMaterials'] }} Modul</span>
+                                    </div>
+                                    <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                        <div class="h-full rounded-full bg-gradient-to-r from-[#F6C468] to-amber-500 transition-all duration-500" style="width: {{ max(3, $data['percentage']) }}%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between border-t border-zinc-100 pt-3.5 text-xs dark:border-zinc-800">
+                                    <a href="{{ route('meetings.index', ['selectedPathId' => $data['path']->id]) }}" class="inline-flex items-center gap-1.5 font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100" wire:navigate>
+                                        <flux:icon name="calendar-days" class="size-3.5" />
+                                        <span>Alur Pertemuan</span>
+                                    </a>
+
+                                    <a
+                                        href="{{ route('materials.index', ['selectedPathId' => $data['path']->id]) }}"
+                                        wire:navigate
+                                        class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-[#F6C468] dark:text-zinc-900 dark:hover:bg-[#EEB852]"
+                                    >
+                                        <span>Baca Modul</span>
+                                        <span aria-hidden="true">&rarr;</span>
+                                    </a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         @else
             <!-- No path enrolled yet -->
-            <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div class="flex items-start gap-3">
-                        <div class="p-2 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400">
-                            <flux:icon name="exclamation-triangle" class="size-6" />
+            <div class="rounded-2xl border border-amber-300/60 bg-gradient-to-r from-amber-50 via-[#FAF7F0] to-white p-5 sm:p-6 dark:border-amber-500/30 dark:from-amber-500/10 dark:via-zinc-900 dark:to-zinc-900">
+                <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div class="flex items-start gap-3.5">
+                        <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-[#F6C468]">
+                            <flux:icon name="exclamation-triangle" class="size-5" />
                         </div>
                         <div>
-                            <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">
+                            <h3 class="text-sm font-bold text-zinc-900 sm:text-base dark:text-zinc-100">
                                 Anda Belum Memilih Path Learning!
                             </h3>
-                            <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-0.5">
+                            <p class="mt-0.5 text-xs leading-relaxed text-zinc-600 sm:text-sm dark:text-zinc-400">
                                 Anda bebas memilih lebih dari satu path yang diminati. Tentukan pilihan sebelum masa pendaftaran ditutup!
                             </p>
                         </div>
                     </div>
 
-                    <flux:button href="{{ route('learning-paths.index') }}" variant="primary" icon="arrow-right" wire:navigate>
-                        Pilih Path Sekarang
-                    </flux:button>
+                    <a
+                        href="{{ route('learning-paths.index') }}"
+                        wire:navigate
+                        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F6C468] px-4 py-2.5 text-xs font-bold text-zinc-900 shadow-xs transition-all hover:bg-[#EEB852]"
+                    >
+                        <span>Pilih Path Sekarang</span>
+                        <flux:icon name="arrow-right" class="size-3.5" />
+                    </a>
                 </div>
             </div>
         @endif
-
-        <!-- Quick Stats Cards (Student) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="flex items-center gap-4 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xs">
-                <div class="size-12 rounded-lg bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 flex items-center justify-center font-bold">
-                    <flux:icon name="academic-cap" class="size-6" />
-                </div>
-                <div>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400 font-medium">Path Learning Tersedia</p>
-                    <p class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ $this->stats['totalPaths'] }}</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-4 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xs">
-                <div class="size-12 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-                    <flux:icon name="book-open" class="size-6" />
-                </div>
-                <div>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400 font-medium">Modul Materi Siap Baca</p>
-                    <p class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ $this->stats['totalMaterials'] }}</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-4 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xs">
-                <div class="size-12 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
-                    <flux:icon name="megaphone" class="size-6" />
-                </div>
-                <div>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400 font-medium">Pengumuman & Info</p>
-                    <p class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ $this->stats['totalAnnouncements'] }}</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-4 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xs">
-                <div class="size-12 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold">
-                    <flux:icon name="check-badge" class="size-6" />
-                </div>
-                <div>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400 font-medium">Path Anda Ikuti</p>
-                    <p class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ $this->stats['enrolledCount'] }} Path</p>
-                </div>
-            </div>
-        </div>
     @endif
 
     <!-- Main Content: Interactive Calendar & Upcoming Agenda -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Calendar Section (8 cols) -->
-        <div class="lg:col-span-8 flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-6 shadow-xs">
-            <div class="flex items-center justify-between pb-5 border-b border-zinc-100 dark:border-zinc-800">
+        <div class="lg:col-span-8 flex flex-col rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-5 sm:p-6 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-zinc-100 dark:border-zinc-800">
                 <div class="flex items-center gap-3">
-                    <div class="p-2 rounded-lg bg-yellow-400/10 text-yellow-600 dark:text-yellow-400">
-                        <flux:icon name="calendar-days" class="size-6" />
+                    <div class="flex size-10 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:bg-amber-400/12 dark:text-[#F6C468]">
+                        <flux:icon name="calendar-days" class="size-5" />
                     </div>
                     <div>
-                        <h2 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                        <h2 class="text-base sm:text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
                             {{ Carbon::createFromDate($currentYear, $currentMonth, 1)->translatedFormat('F Y') }}
                         </h2>
                         <p class="text-xs text-zinc-500 dark:text-zinc-400">
@@ -1125,70 +1418,72 @@ new #[Title('Dashboard')] class extends Component {
                             Tambah Agenda
                         </flux:button>
                     @endif
-                    <flux:button wire:click="previousMonth" variant="subtle" size="sm" icon="chevron-left" title="Bulan Sebelumnya" />
-                    <flux:button wire:click="goToToday" variant="subtle" size="sm">
-                        Hari Ini
-                    </flux:button>
-                    <flux:button wire:click="nextMonth" variant="subtle" size="sm" icon="chevron-right" title="Bulan Berikutnya" />
+                    <div class="inline-flex items-center rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-0.5 dark:border-zinc-800 dark:bg-zinc-950/60">
+                        <flux:button wire:click="previousMonth" variant="subtle" size="xs" icon="chevron-left" title="Bulan Sebelumnya" />
+                        <flux:button wire:click="goToToday" variant="subtle" size="xs">
+                            Hari Ini
+                        </flux:button>
+                        <flux:button wire:click="nextMonth" variant="subtle" size="xs" icon="chevron-right" title="Bulan Berikutnya" />
+                    </div>
                 </div>
             </div>
 
             <!-- Calendar Days of Week Header -->
             <div class="grid grid-cols-7 gap-1 mt-4 text-center">
                 @foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $dayName)
-                    <div class="py-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                    <div class="py-1.5 text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
                         {{ $dayName }}
                     </div>
                 @endforeach
             </div>
 
             <!-- Calendar Grid -->
-            <div class="grid grid-cols-7 gap-1.5 mt-2">
+            <div class="grid grid-cols-7 gap-1.5 mt-1.5">
                 @foreach ($this->calendarDays as $day)
                     @php
-                        $dayClasses = 'min-h-[64px] sm:min-h-[76px] p-1.5 sm:p-2 rounded-xl flex flex-col justify-between transition-all cursor-pointer relative text-left ';
+                        $dayClasses = 'min-h-[60px] sm:min-h-[72px] p-1.5 sm:p-2 rounded-xl flex flex-col justify-between transition-all duration-150 cursor-pointer relative text-left ';
 
                         if ($day['isSelected']) {
-                            $dayClasses .= 'ring-2 ring-yellow-400 bg-yellow-400/10 dark:bg-yellow-400/15 ';
+                            $dayClasses .= 'ring-2 ring-amber-400/90 bg-amber-50/80 dark:bg-amber-400/15 ';
                         } elseif ($day['isToday']) {
-                            $dayClasses .= 'border border-yellow-400/70 bg-yellow-50 dark:bg-yellow-950/20 ';
+                            $dayClasses .= 'border border-amber-300/80 bg-amber-50/50 dark:border-amber-500/40 dark:bg-amber-500/10 ';
                         } elseif ($day['isCurrentMonth']) {
-                            $dayClasses .= 'bg-zinc-50 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 ';
+                            $dayClasses .= 'bg-zinc-50/80 dark:bg-zinc-800/50 hover:bg-zinc-100/90 dark:hover:bg-zinc-800 ';
                         } else {
-                            $dayClasses .= 'bg-transparent text-zinc-300 dark:text-zinc-600 hover:bg-zinc-50 dark:hover:bg-zinc-800/30 ';
+                            $dayClasses .= 'bg-transparent text-zinc-300 dark:text-zinc-600 hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30 ';
                         }
                     @endphp
 
                     <div wire:click="selectDate('{{ $day['date'] }}')" class="{{ $dayClasses }}">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold {{ $day['isToday'] ? 'text-yellow-600 dark:text-yellow-400' : ($day['isCurrentMonth'] ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-400 dark:text-zinc-600') }}">
+                            <span class="text-xs font-bold tabular-nums {{ $day['isToday'] ? 'text-amber-700 dark:text-[#F6C468]' : ($day['isCurrentMonth'] ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-300 dark:text-zinc-600') }}">
                                 {{ $day['dayNumber'] }}
                             </span>
 
                             @if ($day['isToday'])
-                                <span class="size-1.5 rounded-full bg-yellow-400"></span>
+                                <span class="size-1.5 rounded-full bg-amber-500 dark:bg-[#F6C468]"></span>
                             @endif
                         </div>
 
                         <!-- Dots / Indicators -->
                         <div class="flex flex-wrap gap-1 mt-1">
                             @foreach ($day['pathDeadlines'] as $deadline)
-                                <span class="inline-block size-2 rounded-full bg-red-500" title="Deadline: {{ $deadline->title }}"></span>
+                                <span class="inline-block size-1.5 rounded-full bg-red-500" title="Deadline: {{ $deadline->title }}"></span>
                             @endforeach
 
                             @foreach ($day['meetings'] as $meet)
-                                <span class="inline-block size-2 rounded-full bg-yellow-400" title="Pertemuan: {{ $meet->title }}"></span>
+                                <span class="inline-block size-1.5 rounded-full bg-amber-500" title="Pertemuan: {{ $meet->title }}"></span>
                             @endforeach
 
                             @foreach ($day['events'] as $event)
                                 @php
                                     $dotColor = match ($event->event_type) {
                                         'deadline' => 'bg-red-500',
-                                        'workshop' => 'bg-yellow-400',
+                                        'workshop' => 'bg-amber-500',
                                         default => 'bg-sky-500',
                                     };
                                 @endphp
-                                <span class="inline-block size-2 rounded-full {{ $dotColor }}" title="{{ $event->title }}"></span>
+                                <span class="inline-block size-1.5 rounded-full {{ $dotColor }}" title="{{ $event->title }}"></span>
                             @endforeach
                         </div>
                     </div>
@@ -1196,29 +1491,29 @@ new #[Title('Dashboard')] class extends Component {
             </div>
 
             <!-- Calendar Legend -->
-            <div class="flex flex-wrap items-center gap-4 mt-5 pt-4 border-t border-zinc-100 dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-400">
+            <div class="flex flex-wrap items-center gap-4 mt-5 pt-4 border-t border-zinc-100 dark:border-zinc-800 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                 <div class="flex items-center gap-1.5">
-                    <span class="size-2 rounded-full bg-yellow-400"></span>
-                    <span>Sesi Pertemuan Path</span>
+                    <span class="size-2 rounded-full bg-amber-500"></span>
+                    <span>Sesi Pertemuan</span>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <span class="size-2 rounded-full bg-red-500"></span>
-                    <span>Batas Akhir / Deadline</span>
+                    <span>Deadline</span>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <span class="size-2 rounded-full bg-sky-500"></span>
-                    <span>Kegiatan & Agenda Umum</span>
+                    <span>Agenda Umum</span>
                 </div>
                 <div class="flex items-center gap-1.5 ml-auto">
-                    <span class="size-2 rounded-full border border-yellow-400 bg-yellow-50"></span>
+                    <span class="size-2 rounded-full border border-amber-400 bg-amber-100 dark:bg-amber-500/30"></span>
                     <span>Hari Ini</span>
                 </div>
             </div>
 
             <!-- Selected Date Events Drawer -->
-            <div class="mt-5 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/80">
-                <h4 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 mb-2">
-                    Agenda pada {{ Carbon::parse($selectedDate)->translatedFormat('l, d F Y') }}:
+            <div class="mt-4 p-4 rounded-xl bg-[#FAF9F6] dark:bg-zinc-950/60 border border-zinc-200/70 dark:border-zinc-800">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
+                    Agenda &middot; {{ Carbon::parse($selectedDate)->translatedFormat('l, d F Y') }}
                 </h4>
 
                 @php
@@ -1229,31 +1524,31 @@ new #[Title('Dashboard')] class extends Component {
                 @endphp
 
                 @if (! $hasAny)
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400 italic">
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">
                         Tidak ada agenda kegiatan, sesi pertemuan, atau batas waktu pada tanggal ini.
                     </p>
                 @else
                     <div class="space-y-2 mt-2">
                         @foreach ($selMeetings as $m)
-                            <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-yellow-400/10 border border-yellow-400/30 text-xs">
-                                <flux:icon name="video-camera" class="size-4 text-yellow-600 dark:text-yellow-400 shrink-0 mt-0.5" />
+                            <div class="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs">
+                                <flux:icon name="video-camera" class="size-4 text-amber-600 dark:text-[#F6C468] shrink-0 mt-0.5" />
                                 <div class="flex-1">
-                                    <div class="flex items-center justify-between">
+                                    <div class="flex items-center justify-between gap-2">
                                         <p class="font-bold text-zinc-900 dark:text-zinc-100">
                                             {{ $m->title }} ({{ $m->learningPath->title }})
                                         </p>
-                                        <span class="text-[10px] text-zinc-500">{{ $m->meeting_date->format('H:i') }} WIB</span>
+                                        <span class="text-[11px] font-semibold text-zinc-500 shrink-0">{{ $m->meeting_date->format('H:i') }} WIB</span>
                                     </div>
                                     <p class="text-zinc-600 dark:text-zinc-400 mt-0.5">{{ $m->description }}</p>
                                     @if ($m->location)
-                                        <p class="text-[11px] text-yellow-600 dark:text-yellow-400 mt-1 font-medium">Lokasi: {{ $m->location }}</p>
+                                        <p class="text-[11px] text-amber-700 dark:text-[#F6C468] mt-1 font-medium">Lokasi: {{ $m->location }}</p>
                                     @endif
                                 </div>
                             </div>
                         @endforeach
 
                         @foreach ($selDeadlines as $deadline)
-                            <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs">
+                            <div class="flex items-start gap-2.5 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs">
                                 <flux:icon name="exclamation-circle" class="size-4 text-red-500 shrink-0 mt-0.5" />
                                 <div>
                                     <p class="font-bold text-red-600 dark:text-red-400">
@@ -1267,13 +1562,13 @@ new #[Title('Dashboard')] class extends Component {
                         @endforeach
 
                         @foreach ($selEvents as $event)
-                            <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-xs">
+                            <div class="flex items-start gap-2.5 p-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-xs">
                                 <flux:icon name="calendar" class="size-4 text-sky-500 shrink-0 mt-0.5" />
                                 <div>
                                     <div class="flex items-center gap-2">
                                         <p class="font-bold text-zinc-900 dark:text-zinc-100">{{ $event->title }}</p>
                                         @if ($event->event_time)
-                                            <span class="text-[10px] text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">{{ $event->event_time }}</span>
+                                            <span class="text-[10px] font-medium text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">{{ $event->event_time }}</span>
                                         @endif
                                     </div>
                                     @if ($event->description)
@@ -1290,77 +1585,105 @@ new #[Title('Dashboard')] class extends Component {
         <!-- Right Side: Upcoming Agenda & Latest Announcements (4 cols) -->
         <div class="lg:col-span-4 flex flex-col gap-6">
             <!-- Upcoming Events Card -->
-            <div class="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-5 shadow-xs">
-                <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
+            <div class="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-5 shadow-2xs">
+                <div class="flex items-center justify-between pb-3.5 border-b border-zinc-100 dark:border-zinc-800">
                     <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                        <flux:icon name="clock" class="size-4 text-yellow-500" />
-                        Agenda Mendatang
+                        <span class="flex size-7 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 dark:bg-amber-400/12 dark:text-[#F6C468]">
+                            <flux:icon name="clock" class="size-4" />
+                        </span>
+                        <span>Agenda Mendatang</span>
                     </h3>
                     @if (auth()->user()->isAdmin())
                         <flux:button href="{{ route('admin.calendar-events.index') }}" variant="subtle" size="xs" wire:navigate>
-                            Kelola Agenda
+                            Kelola
                         </flux:button>
                     @endif
                 </div>
 
                 <div class="divide-y divide-zinc-100 dark:divide-zinc-800 mt-2">
                     @forelse ($this->upcomingEvents as $upEvent)
-                        <div class="py-3 first:pt-1 last:pb-0">
-                            <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-1">
-                                <span>{{ $upEvent->event_date->translatedFormat('d M Y') }}</span>
-                                <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold uppercase {{ $upEvent->event_type === 'deadline' ? 'bg-red-500/10 text-red-500' : 'bg-yellow-400/10 text-yellow-600 dark:text-yellow-400' }}">
-                                    {{ $upEvent->event_type }}
-                                </span>
+                        <div class="flex items-start gap-3 py-3 first:pt-1 last:pb-0">
+                            <div class="flex w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-zinc-100/90 py-1.5 text-center dark:bg-zinc-800">
+                                <span class="text-sm font-extrabold leading-none tabular-nums text-zinc-900 dark:text-white">{{ $upEvent->event_date->format('d') }}</span>
+                                <span class="mt-0.5 text-[10px] font-semibold uppercase text-zinc-500 dark:text-zinc-400">{{ $upEvent->event_date->translatedFormat('M') }}</span>
                             </div>
-                            <p class="text-xs font-bold text-zinc-900 dark:text-zinc-100">{{ $upEvent->title }}</p>
-                            @if ($upEvent->event_time)
-                                <p class="text-[11px] text-zinc-500 mt-0.5">{{ $upEvent->event_time }}</p>
-                            @endif
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="truncate text-xs font-bold text-zinc-900 dark:text-zinc-100">{{ $upEvent->title }}</p>
+                                    <span class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase {{ $upEvent->event_type === 'deadline' ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-amber-500/12 text-amber-700 dark:text-[#F6C468]' }}">
+                                        {{ $upEvent->event_type }}
+                                    </span>
+                                </div>
+                                @if ($upEvent->event_time)
+                                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{{ $upEvent->event_time }}</p>
+                                @endif
+                            </div>
                         </div>
                     @empty
-                        <p class="text-xs text-zinc-400 py-3 italic">Tidak ada agenda mendatang terdekat.</p>
+                        <div class="flex flex-col items-center justify-center gap-1.5 py-6 text-center">
+                            <span class="flex size-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500">
+                                <flux:icon name="calendar" class="size-4" />
+                            </span>
+                            <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Belum ada agenda terdekat</p>
+                            <p class="text-[11px] text-zinc-400 dark:text-zinc-500">Jadwal kegiatan baru akan muncul di sini.</p>
+                        </div>
                     @endforelse
                 </div>
             </div>
 
             <!-- Latest Announcements Card -->
-            <div class="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-5 shadow-xs">
-                <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
+            <div class="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 p-5 shadow-2xs">
+                <div class="flex items-center justify-between pb-3.5 border-b border-zinc-100 dark:border-zinc-800">
                     <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                        <flux:icon name="bell" class="size-4 text-yellow-500" />
-                        Pengumuman Terbaru
+                        <span class="flex size-7 items-center justify-center rounded-lg bg-sky-500/12 text-sky-600 dark:bg-sky-400/12 dark:text-sky-400">
+                            <flux:icon name="bell" class="size-4" />
+                        </span>
+                        <span>Pengumuman Terbaru</span>
                     </h3>
                     @if (auth()->user()->isAdmin())
                         <flux:button href="{{ route('admin.announcements.index') }}" variant="subtle" size="xs" wire:navigate>
-                            Kelola Pengumuman
+                            Kelola
                         </flux:button>
                     @else
-                        <flux:button href="{{ route('announcements.index') }}" variant="subtle" size="xs" wire:navigate>
+                        <a
+                            href="{{ route('announcements.index') }}"
+                            wire:navigate
+                            class="text-xs font-semibold text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                        >
                             Lihat Semua
-                        </flux:button>
+                        </a>
                     @endif
                 </div>
 
-                <div class="space-y-3 mt-3">
+                <div class="space-y-2.5 mt-3.5">
                     @forelse ($this->latestAnnouncements as $announcement)
-                        <div class="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/60">
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full {{ $announcement->priority === 'urgent' ? 'bg-red-500/20 text-red-600 dark:text-red-400' : ($announcement->priority === 'important' ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400' : 'bg-sky-500/20 text-sky-600 dark:text-sky-400') }}">
+                        <a
+                            href="{{ route(auth()->user()->isAdmin() ? 'admin.announcements.index' : 'announcements.index') }}"
+                            wire:navigate
+                            class="block rounded-xl border border-zinc-200/70 bg-[#FAF9F6]/70 p-3.5 transition-all hover:border-amber-300/80 hover:bg-white dark:border-zinc-800 dark:bg-zinc-950/60 dark:hover:border-amber-500/30 dark:hover:bg-zinc-900"
+                        >
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full {{ $announcement->priority === 'urgent' ? 'bg-red-500/15 text-red-600 dark:text-red-400' : ($announcement->priority === 'important' ? 'bg-amber-500/15 text-amber-700 dark:text-[#F6C468]' : 'bg-sky-500/15 text-sky-700 dark:text-sky-400') }}">
                                     {{ strtoupper($announcement->priority) }}
                                 </span>
-                                <span class="text-[10px] text-zinc-400">
+                                <span class="text-[10.5px] text-zinc-400">
                                     {{ $announcement->created_at->diffForHumans() }}
                                 </span>
                             </div>
                             <h4 class="text-xs font-bold text-zinc-900 dark:text-zinc-100 leading-snug">
                                 {{ $announcement->title }}
                             </h4>
-                            <p class="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-1">
+                            <p class="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-1 leading-relaxed">
                                 {{ Str::limit($announcement->content, 90) }}
                             </p>
-                        </div>
+                        </a>
                     @empty
-                        <p class="text-xs text-zinc-400 py-2 italic">Belum ada pengumuman.</p>
+                        <div class="flex flex-col items-center justify-center gap-1.5 py-6 text-center">
+                            <span class="flex size-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500">
+                                <flux:icon name="megaphone" class="size-4" />
+                            </span>
+                            <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Belum ada pengumuman</p>
+                        </div>
                     @endforelse
                 </div>
             </div>

@@ -28,6 +28,7 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
     public string $email = '';
     public string $role = 'user';
     public array $selected_paths = [];
+    public array $enrolled_paths = [];
     public string $major = '';
     public string $batch_year = '';
     public string $password = '';
@@ -39,6 +40,7 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
     public string $edit_email = '';
     public string $edit_role = 'user';
     public array $edit_selected_paths = [];
+    public array $edit_enrolled_paths = [];
     public string $edit_major = '';
     public string $edit_batch_year = '';
     public string $edit_password = '';
@@ -60,7 +62,7 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
     #[Computed]
     public function users()
     {
-        $query = User::with(['managedLearningPaths'])->withCount(['enrollments', 'completedMaterials']);
+        $query = User::with(['managedLearningPaths', 'enrollments.learningPath'])->withCount(['enrollments', 'completedMaterials']);
 
         if (! empty($this->search)) {
             $query->where(function ($q) {
@@ -108,10 +110,11 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
      */
     public function openCreateModal(): void
     {
-        $this->reset(['name', 'email', 'role', 'major', 'batch_year', 'password', 'password_confirmation', 'is_verified', 'selected_paths']);
+        $this->reset(['name', 'email', 'role', 'major', 'batch_year', 'password', 'password_confirmation', 'is_verified', 'selected_paths', 'enrolled_paths']);
         $this->role = 'user';
         $this->is_verified = true;
         $this->selected_paths = [];
+        $this->enrolled_paths = [];
         $this->resetValidation();
         $this->showCreateModal = true;
     }
@@ -133,6 +136,9 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
         if ($this->role === 'pj') {
             $rules['selected_paths'] = 'required|array|min:1';
             $rules['selected_paths.*'] = 'exists:learning_paths,id';
+        } elseif ($this->role === 'user') {
+            $rules['enrolled_paths'] = 'nullable|array';
+            $rules['enrolled_paths.*'] = 'exists:learning_paths,id';
         }
 
         $validated = $this->validate($rules);
@@ -153,6 +159,8 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
 
         if ($user->isPj()) {
             $user->managedLearningPaths()->sync($this->selected_paths);
+        } elseif ($user->isUser() && count($this->enrolled_paths) > 0) {
+            $this->syncStudentEnrollments($user, $this->enrolled_paths);
         }
 
         $this->showCreateModal = false;
@@ -171,12 +179,13 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
      */
     public function editUser(int $id): void
     {
-        $user = User::with('managedLearningPaths')->findOrFail($id);
+        $user = User::with(['managedLearningPaths', 'enrollments'])->findOrFail($id);
         $this->editingUserId = $user->id;
         $this->edit_name = $user->name;
         $this->edit_email = $user->email;
         $this->edit_role = $user->role;
         $this->edit_selected_paths = $user->managedLearningPaths->pluck('id')->toArray();
+        $this->edit_enrolled_paths = $user->enrollments->pluck('learning_path_id')->toArray();
         $this->edit_major = (string) ($user->major ?? '');
         $this->edit_batch_year = (string) ($user->batch_year ?? '');
         $this->edit_password = '';
@@ -205,6 +214,9 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
         if ($this->edit_role === 'pj') {
             $rules['edit_selected_paths'] = 'required|array|min:1';
             $rules['edit_selected_paths.*'] = 'exists:learning_paths,id';
+        } elseif ($this->edit_role === 'user') {
+            $rules['edit_enrolled_paths'] = 'nullable|array';
+            $rules['edit_enrolled_paths.*'] = 'exists:learning_paths,id';
         }
 
         if (! empty($this->edit_password)) {
@@ -237,8 +249,41 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
             $user->managedLearningPaths()->detach();
         }
 
+        if ($user->isUser()) {
+            $this->syncStudentEnrollments($user, $this->edit_enrolled_paths);
+        }
+
         $this->showEditModal = false;
         Flux::toast(variant: 'success', text: __('Data pengguna :name berhasil diperbarui!', ['name' => $user->name]));
+    }
+
+    /**
+     * Sync student learning path enrollments directly as Admin (bypasses registration deadlines).
+     *
+     * @param  array<int, int|string>  $pathIds
+     */
+    private function syncStudentEnrollments(User $user, array $pathIds): void
+    {
+        $targetIds = collect($pathIds)
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $user->enrollments()
+            ->when(count($targetIds) > 0, fn ($q) => $q->whereNotIn('learning_path_id', $targetIds))
+            ->delete();
+
+        $existingIds = $user->enrollments()->pluck('learning_path_id')->all();
+        $newIds = array_diff($targetIds, $existingIds);
+
+        foreach ($newIds as $pathId) {
+            $user->enrollments()->create([
+                'learning_path_id' => $pathId,
+                'enrolled_at' => now(),
+            ]);
+        }
     }
 
     /**
@@ -495,9 +540,20 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
                             <!-- Aktivitas Belajar -->
                             <td class="px-5 py-4">
                                 @if ($u->isUser())
-                                    <div class="space-y-0.5">
-                                        <span class="font-semibold text-zinc-800 dark:text-zinc-200">{{ $u->enrollments_count }}</span>
-                                        <span class="text-zinc-400">Path Terpilih</span>
+                                    <div class="space-y-1">
+                                        @if ($u->enrollments->isNotEmpty())
+                                            <div class="flex flex-wrap gap-1">
+                                                @foreach ($u->enrollments as $enr)
+                                                    @if ($enr->learningPath)
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-yellow-400/20 text-yellow-800 dark:text-yellow-300 border border-yellow-400/30">
+                                                            {{ $enr->learningPath->title }}
+                                                        </span>
+                                                    @endif
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <span class="text-zinc-400 text-[11px]">0 Path Terpilih</span>
+                                        @endif
                                         <p class="text-[11px] text-zinc-400">{{ $u->completed_materials_count }} Modul Selesai</p>
                                     </div>
                                 @else
@@ -592,6 +648,27 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
                         @endforeach
                     </div>
                     <flux:error name="selected_paths" />
+                </flux:field>
+            @elseif ($role === 'user')
+                <flux:field>
+                    <flux:label>Path Learning Peserta (Opsional)</flux:label>
+                    <flux:description>Tetapkan satu atau beberapa path untuk peserta ini. Penetapan oleh Admin mengabaikan batas waktu pendaftaran.</flux:description>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/40">
+                        @forelse ($this->learningPaths as $lp)
+                            <label class="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-white dark:hover:bg-zinc-800 border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 cursor-pointer text-xs transition-colors">
+                                <span class="flex items-center gap-2 min-w-0">
+                                    <input type="checkbox" wire:model="enrolled_paths" value="{{ $lp->id }}" class="rounded text-yellow-500 focus:ring-yellow-400 dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700">
+                                    <span class="font-medium text-zinc-800 dark:text-zinc-200 truncate">{{ $lp->title }}</span>
+                                </span>
+                                @if ($lp->isRegistrationExpired())
+                                    <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-zinc-200/80 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">Terkunci</span>
+                                @endif
+                            </label>
+                        @empty
+                            <p class="col-span-full text-xs text-zinc-400 italic">Belum ada learning path tersedia.</p>
+                        @endforelse
+                    </div>
+                    <flux:error name="enrolled_paths" />
                 </flux:field>
             @endif
 
@@ -688,6 +765,27 @@ new #[Title('Kelola Pengguna - Admin')] class extends Component {
                         @endforeach
                     </div>
                     <flux:error name="edit_selected_paths" />
+                </flux:field>
+            @elseif ($edit_role === 'user')
+                <flux:field>
+                    <flux:label>Path Learning Peserta (Opsional)</flux:label>
+                    <flux:description>Centang atau hapus centang path untuk peserta ini. Penetapan oleh Admin mengabaikan batas waktu pendaftaran.</flux:description>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/40">
+                        @forelse ($this->learningPaths as $lp)
+                            <label class="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-white dark:hover:bg-zinc-800 border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 cursor-pointer text-xs transition-colors">
+                                <span class="flex items-center gap-2 min-w-0">
+                                    <input type="checkbox" wire:model="edit_enrolled_paths" value="{{ $lp->id }}" class="rounded text-yellow-500 focus:ring-yellow-400 dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700">
+                                    <span class="font-medium text-zinc-800 dark:text-zinc-200 truncate">{{ $lp->title }}</span>
+                                </span>
+                                @if ($lp->isRegistrationExpired())
+                                    <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-zinc-200/80 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">Terkunci</span>
+                                @endif
+                            </label>
+                        @empty
+                            <p class="col-span-full text-xs text-zinc-400 italic">Belum ada learning path tersedia.</p>
+                        @endforelse
+                    </div>
+                    <flux:error name="edit_enrolled_paths" />
                 </flux:field>
             @endif
 

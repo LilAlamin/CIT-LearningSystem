@@ -161,7 +161,7 @@
                     <flux:navbar.item class="!h-10 [&>div>svg]:size-5" icon="magnifying-glass" href="#" :label="__('Search')" />
                 </flux:tooltip>
                 <div class="max-lg:hidden px-2 text-xs text-zinc-400 dark:text-zinc-500 flex flex-col justify-center leading-tight">
-                    <span class="font-medium text-zinc-500 dark:text-zinc-400">Cit LMS Version 1.02</span>
+                    <span class="font-medium text-zinc-500 dark:text-zinc-400">CIT LMS Version 1.10</span>
                     <span class="text-[10px] text-zinc-400 dark:text-zinc-500">Develop By Academic Division CIT</span>
                 </div>
             </flux:navbar>
@@ -315,7 +315,7 @@
             <flux:spacer />
 
             <div class="px-3 py-1.5 text-xs text-zinc-400 dark:text-zinc-500">
-                <div class="font-medium text-zinc-500 dark:text-zinc-400">Cit LMS Version 1.02</div>
+                <div class="font-medium text-zinc-500 dark:text-zinc-400">CIT LMS Version 1.10</div>
                 <div class="text-[11px] text-zinc-400 dark:text-zinc-500 leading-snug">Develop By Academic Division CIT</div>
             </div>
         </flux:sidebar>

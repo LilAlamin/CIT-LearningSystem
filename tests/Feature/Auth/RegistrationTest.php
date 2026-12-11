@@ -12,6 +12,23 @@ test('registration screen can be rendered', function () {
     $response->assertOk();
 });
 
+test('registration screen renders required form fields and preserved auth chrome', function () {
+    $response = $this->get(route('register'));
+
+    $response
+        ->assertOk()
+        ->assertSee('data-test="register-user-button"', false)
+        ->assertSee('name="name"', false)
+        ->assertSee('name="email"', false)
+        ->assertSee('name="major"', false)
+        ->assertSee('name="batch_year"', false)
+        ->assertSee('name="password"', false)
+        ->assertSee('name="password_confirmation"', false)
+        ->assertSee('CIT LMS Version 1.10')
+        ->assertDontSee('← Home')
+        ->assertDontSee('&larr; Home', false);
+});
+
 test('new users can register', function () {
     $response = $this->post(route('register.store'), [
         'name' => 'John Doe',

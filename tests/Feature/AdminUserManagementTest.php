@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\LearningPath;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -192,4 +193,90 @@ test('admin can create, edit, and delete user directly from data pendaftar page'
         ->call('deleteUser', $created->id);
 
     expect(User::find($created->id))->toBeNull();
+});
+
+test('admin can assign and update student learning paths from users page even after registration deadline', function () {
+    $admin = User::factory()->admin()->create();
+    $openPath = LearningPath::create([
+        'title' => 'Basic Website Development',
+        'slug' => 'basic-website-development',
+        'description' => 'Web path',
+        'is_active' => true,
+        'registration_end_at' => now()->addDays(5),
+    ]);
+    $expiredPath = LearningPath::create([
+        'title' => 'Basic Mobile Development',
+        'slug' => 'basic-mobile-development',
+        'description' => 'Mobile path',
+        'is_active' => true,
+        'registration_end_at' => now()->subDays(2),
+    ]);
+
+    $this->actingAs($admin);
+
+    // Create student with expired path assigned directly
+    Livewire::test('pages::admin.users.index')
+        ->call('openCreateModal')
+        ->set('name', 'Peserta Path Admin')
+        ->set('email', 'peserta.path@cit.ac.id')
+        ->set('role', 'user')
+        ->set('enrolled_paths', [$expiredPath->id])
+        ->set('password', 'password123')
+        ->set('password_confirmation', 'password123')
+        ->call('createUser')
+        ->assertHasNoErrors();
+
+    $student = User::where('email', 'peserta.path@cit.ac.id')->firstOrFail();
+    expect($student->enrollments()->pluck('learning_path_id')->all())->toBe([$expiredPath->id]);
+
+    // Edit student: add openPath and remove expiredPath
+    Livewire::test('pages::admin.users.index')
+        ->call('editUser', $student->id)
+        ->assertSet('edit_enrolled_paths', [$expiredPath->id])
+        ->set('edit_enrolled_paths', [$openPath->id])
+        ->call('updateUser')
+        ->assertHasNoErrors();
+
+    expect($student->fresh()->enrollments()->pluck('learning_path_id')->all())->toBe([$openPath->id]);
+});
+
+test('admin can assign and update student learning paths from enrollments page even after registration deadline', function () {
+    $admin = User::factory()->admin()->create();
+    $student = User::factory()->create(['role' => 'user']);
+    $expiredPath = LearningPath::create([
+        'title' => 'Expired Path Enrollment',
+        'slug' => 'expired-path-enrollment',
+        'description' => 'Closed path',
+        'is_active' => true,
+        'registration_end_at' => now()->subDay(),
+    ]);
+    $secondPath = LearningPath::create([
+        'title' => 'Second Path Enrollment',
+        'slug' => 'second-path-enrollment',
+        'description' => 'Second path',
+        'is_active' => true,
+        'registration_end_at' => now()->subDays(3),
+    ]);
+
+    $this->actingAs($admin);
+
+    // Assign both closed paths to existing student
+    Livewire::test('pages::admin.enrollments.index')
+        ->call('editUser', $student->id)
+        ->assertSet('edit_enrolled_paths', [])
+        ->set('edit_enrolled_paths', [$expiredPath->id, $secondPath->id])
+        ->call('updateUser')
+        ->assertHasNoErrors();
+
+    expect($student->enrollments()->pluck('learning_path_id')->sort()->values()->all())
+        ->toBe([$expiredPath->id, $secondPath->id]);
+
+    // Uncheck all paths
+    Livewire::test('pages::admin.enrollments.index')
+        ->call('editUser', $student->id)
+        ->set('edit_enrolled_paths', [])
+        ->call('updateUser')
+        ->assertHasNoErrors();
+
+    expect($student->enrollments()->count())->toBe(0);
 });

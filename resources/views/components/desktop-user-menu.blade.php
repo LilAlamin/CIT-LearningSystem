@@ -1,8 +1,9 @@
-<flux:dropdown position="bottom" align="start">
+<flux:dropdown position="top" align="start" {{ $attributes->class('w-full') }}>
     <flux:sidebar.profile
         :name="auth()->user()->name"
         :initials="auth()->user()->initials()"
         icon:trailing="chevrons-up-down"
+        class="w-full rounded-xl! border border-zinc-200/70 bg-white/80 transition-colors hover:bg-white dark:border-zinc-800/80 dark:bg-zinc-900/80 dark:hover:bg-zinc-900"
         data-test="sidebar-menu-button"
     />
 
